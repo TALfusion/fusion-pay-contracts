@@ -1,0 +1,319 @@
+type TokenInfo = record {
+  symbol : text;
+  ledger_id : principal;
+  decimals : nat8;
+  fee : nat64;
+};
+
+type Merchant = record {
+  "principal" : principal;
+  name : text;
+  referrer : opt principal;
+  registered_at : nat64;
+  total_received : nat64;
+  payment_count : nat64;
+  features : vec text;
+  category : text;
+  website : text;
+  avatar : opt blob;
+  description : text;
+  webhook_url : opt text;
+  webhook_canister : opt principal;
+  webhook_method : opt text;
+};
+
+type PaymentLink = record {
+  id : text;
+  merchant : principal;
+  amount_e8s : nat64;
+  description : text;
+  tokens : vec text;
+  created_at : nat64;
+  active : bool;
+  allow_message : bool;
+};
+
+type PaymentStatus = variant {
+  Pending;
+  Completed;
+  Failed;
+  Withdrawal;
+};
+
+type Payment = record {
+  id : text;
+  link_id : text;
+  payer : principal;
+  merchant : principal;
+  amount_e8s : nat64;
+  expected_amount_e8s : nat64;
+  merchant_amount_e8s : nat64;
+  fee_amount_e8s : nat64;
+  referrer_amount_e8s : nat64;
+  platform_amount_e8s : nat64;
+  token : text;
+  status : PaymentStatus;
+  created_at : nat64;
+  message : text;
+  warning : opt text;
+};
+
+type MerchantStats = record {
+  total_received_e8s : nat64;
+  payment_count : nat64;
+  payments : vec Payment;
+  links : vec PaymentLink;
+};
+
+type PlatformStats = record {
+  total_merchants : nat64;
+  total_payments : nat64;
+  total_volume_e8s : nat64;
+  total_fees_e8s : nat64;
+};
+
+type CreateLinkArgs = record {
+  amount_e8s : nat64;
+  description : text;
+  tokens : vec text;
+  allow_message : bool;
+};
+
+type RegisterArgs = record {
+  name : text;
+  referral_code : opt text;
+  features : vec text;
+  category : text;
+  website : text;
+};
+
+type UpdateMerchantArgs = record {
+  name : text;
+  description : text;
+  category : text;
+  website : text;
+  features : vec text;
+  webhook_url : opt text;
+  webhook_canister : opt principal;
+  webhook_method : opt text;
+};
+
+type UpdateAvatarArgs = record {
+  avatar : blob;
+};
+
+type PayArgs = record {
+  link_id : text;
+  token : text;
+  message : text;
+};
+
+type WithdrawArgs = record {
+  token : text;
+  amount : nat64;
+  to_principal : principal;
+  to_subaccount : opt blob;
+};
+
+type WithdrawResult = record {
+  block_index : nat64;
+  token : text;
+  amount : nat64;
+};
+
+type PaymentAddress = record {
+  owner : principal;
+  subaccount_hex : text;
+};
+
+type DonationLink = record {
+  id : text;
+  merchant : principal;
+  tokens : vec text;
+  description : text;
+  min_amount_e8s : nat64;
+  created_at : nat64;
+  active : bool;
+  allow_message : bool;
+};
+
+type CreateDonationLinkArgs = record {
+  tokens : vec text;
+  description : text;
+  min_amount_e8s : nat64;
+  allow_message : bool;
+};
+
+type DonationSession = record {
+  id : text;
+  link_id : text;
+  token : text;
+  amount_e8s : nat64;
+  subaccount_hex : text;
+  created_at : nat64;
+  confirmed : bool;
+  message : text;
+  payer : opt principal;
+};
+
+type StartDonationArgs = record {
+  link_id : text;
+  amount_e8s : nat64;
+  token : text;
+  message : text;
+};
+
+type StartDonationResult = record {
+  session : DonationSession;
+  address : PaymentAddress;
+};
+
+type ConfirmDonationArgs = record {
+  donation_id : text;
+};
+
+type AdminMerchantDetail = record {
+  merchant : Merchant;
+  links : vec PaymentLink;
+  donation_links : vec DonationLink;
+  payments : vec Payment;
+  balances : vec record { text; nat64 };
+};
+
+type PaymentSession = record {
+  id : text;
+  link_id : text;
+  token : text;
+  amount_e8s : nat64;
+  subaccount_hex : text;
+  created_at : nat64;
+  confirmed : bool;
+  message : text;
+  payer : opt principal;
+};
+
+type StartPaymentResult = record {
+  session : PaymentSession;
+  address : PaymentAddress;
+};
+
+type ConfirmPaymentArgs = record {
+  session_id : text;
+};
+
+type BalanceInfo = record {
+  token : text;
+  available : nat64;
+  frozen : nat64;
+};
+
+type EscrowStatus = variant {
+  Frozen;
+  Unlocked;
+  Expired;
+};
+
+type LogEntry = record {
+  timestamp : nat64;
+  level : text;
+  category : text;
+  message : text;
+  details : text;
+};
+
+type ReferralInfo = record {
+  merchant_principal : principal;
+  merchant_name : text;
+  registered_at : nat64;
+  total_earned_e8s : nat64;
+  earned_by_token : vec record { text; nat64 };
+  status : text;
+  escrow_status : text;
+  qualified_merchant_count : nat64;
+  qualifying_txns_this_merchant : nat64;
+  escrow_expires_at : opt nat64;
+};
+
+type FailedSweep = record {
+  payment_id : text;
+  subaccount : blob;
+  token : text;
+  amount : nat64;
+  error : text;
+  created_at : nat64;
+};
+
+type EscrowStatusInfo = record {
+  status : text;
+  frozen_balances : vec record { text; nat64 };
+  days_remaining : opt nat64;
+  qualified_merchant_count : nat64;
+  required_merchant_count : nat64;
+  required_txns_per_merchant : nat64;
+  qualifying_txns : vec record { principal; nat64 };
+};
+
+type MerchantReceivedUsd = record {
+  total_usd_cents : nat64;
+  by_token : vec record { text; nat64; nat64 };
+};
+
+service : {
+  get_supported_tokens : () -> (vec TokenInfo) query;
+
+  register_merchant : (RegisterArgs) -> (Merchant);
+  get_merchant : () -> (opt Merchant) query;
+  get_merchant_public : (principal) -> (opt Merchant) query;
+  is_registered : () -> (bool) query;
+  update_avatar : (UpdateAvatarArgs) -> (bool);
+  update_merchant : (UpdateMerchantArgs) -> (Merchant);
+
+  create_payment_link : (CreateLinkArgs) -> (PaymentLink);
+  get_payment_link : (text) -> (opt PaymentLink) query;
+  deactivate_payment_link : (text) -> ();
+  get_merchant_links : () -> (vec PaymentLink) query;
+
+  start_payment : (PayArgs) -> (StartPaymentResult);
+  confirm_payment : (ConfirmPaymentArgs) -> (Payment);
+
+  create_donation_link : (CreateDonationLinkArgs) -> (DonationLink);
+  get_donation_link : (text) -> (opt DonationLink) query;
+  get_merchant_donation_links : () -> (vec DonationLink) query;
+  deactivate_donation_link : (text) -> ();
+  start_donation : (StartDonationArgs) -> (StartDonationResult);
+  confirm_donation : (ConfirmDonationArgs) -> (Payment);
+
+  get_balances : () -> (vec BalanceInfo) query;
+  withdraw : (WithdrawArgs) -> (WithdrawResult);
+
+  get_merchant_stats : () -> (MerchantStats) query;
+  get_platform_stats : () -> (PlatformStats) query;
+  get_referral_code : () -> (text) query;
+  get_my_referrals : () -> (vec ReferralInfo) query;
+  get_payment_history : (nat64) -> (vec Payment) query;
+
+  // Escrow status
+  get_escrow_status : () -> (opt EscrowStatusInfo) query;
+
+  // Price oracle
+  refresh_token_prices : () -> (vec record { text; nat64 });
+  get_token_prices : () -> (vec record { text; nat64 }) query;
+  get_total_received_usd : () -> (MerchantReceivedUsd) query;
+
+  // Admin endpoints
+  admin_check : () -> (bool) query;
+  admin_add_admin : (principal) -> ();
+  admin_remove_admin : (principal) -> ();
+  admin_get_admins : () -> (vec principal) query;
+  admin_get_all_merchants : () -> (vec Merchant) query;
+  admin_get_all_payments : (nat64, nat64) -> (vec Payment) query;
+  admin_get_all_links : () -> (vec PaymentLink) query;
+  admin_get_all_donation_links : () -> (vec DonationLink) query;
+  admin_get_platform_balances : () -> (vec record { text; nat64 }) query;
+  admin_get_merchant_detail : (principal) -> (AdminMerchantDetail) query;
+  admin_get_logs : (nat64, nat64) -> (vec LogEntry) query;
+  admin_get_total_log_count : () -> (nat64) query;
+  admin_get_failed_sweeps : () -> (vec FailedSweep) query;
+  admin_retry_sweep : (nat64) -> (bool);
+  admin_set_token_prices : (vec record { text; nat64 }) -> ();
+};
